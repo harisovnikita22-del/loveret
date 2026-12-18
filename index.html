@@ -1,0 +1,257 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Для тебя ❤️</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #050505;
+    color: white;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    overflow-x: hidden;
+}
+
+.stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(white 1px, transparent 1px),
+      radial-gradient(#aaa 1px, transparent 1px);
+    background-size: 80px 80px, 130px 130px;
+    animation: move 20s linear infinite;
+}
+
+@keyframes move {
+    to { background-position: 80px 80px, 130px 130px; }
+}
+
+.container {
+    position: relative;
+    width: 90%;
+    max-width: 600px;
+    padding: 55px 10px;
+}
+
+.heart {
+    font-size: 95px;
+    animation: pulse 2s infinite;
+    text-shadow: 0 0 30px white;
+}
+
+@keyframes pulse {
+    50% { transform: scale(1.12); }
+}
+
+h1 {
+    font-size: clamp(38px, 9vw, 65px);
+    font-weight: 500;
+    text-shadow: 0 0 20px #aaa;
+}
+
+p {
+    font-size: 17px;
+    line-height: 1.8;
+    color: #ddd;
+}
+
+.card {
+    border: 1px solid #444;
+    border-radius: 25px;
+    padding: 25px 15px;
+    margin-top: 35px;
+    background: #101010;
+}
+
+.question {
+    font-size: 27px;
+    margin-bottom: 25px;
+}
+
+button {
+    width: 100%;
+    padding: 17px;
+    margin: 7px 0;
+    border-radius: 40px;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.yes {
+    background: white;
+    color: black;
+    border: none;
+}
+
+.later {
+    background: transparent;
+    color: white;
+    border: 1px solid white;
+}
+
+#reply {
+    margin-top: 20px;
+    min-height: 30px;
+}
+
+.music {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    width: auto;
+    background: #151515;
+    color: white;
+    border: 1px solid #444;
+    font-size: 13px;
+}
+
+footer {
+    color: #888;
+    margin-top: 35px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="stars"></div>
+
+<button class="music" id="music">♫ Музыка</button>
+
+<div class="container">
+
+    <div class="heart">♡</div>
+
+    <h1>Я люблю тебя. ❤️</h1>
+
+    <p>
+        Я долго думал, как тебе это сказать,
+        и решил сделать это здесь...
+    </p>
+
+    <p>
+        Ты стала для меня очень особенным человеком.
+        Мне нравится твоя улыбка, твой смех,
+        наши разговоры и время, проведённое вместе.
+    </p>
+
+    <p>
+        Я очень дорожу тобой.
+        И хочу, чтобы ты знала,
+        насколько много ты для меня значишь.
+    </p>
+
+    <div class="card">
+
+        <div class="question">
+            Будешь моей девушкой? ❤️
+        </div>
+
+        <button class="yes" onclick="answerYes()">
+            Да ❤️
+        </button>
+
+        <button class="later" onclick="answerLater()">
+            Мне нужно подумать
+        </button>
+
+        <p id="reply"></p>
+
+    </div>
+
+    <footer>
+        Сделано специально для тебя ♡
+    </footer>
+
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+function answerYes() {
+    document.getElementById("reply").innerHTML =
+    "Ты даже не представляешь, как я счастлив. ❤️";
+
+    tg.HapticFeedback.notificationOccurred("success");
+}
+
+function answerLater() {
+    document.getElementById("reply").innerHTML =
+    "Не торопись. Я уважаю твои чувства. ♡";
+
+    tg.HapticFeedback.selectionChanged();
+}
+
+// Фоновая мелодия
+let audio;
+let playing = false;
+let timer;
+
+const notes = [
+    261.63, 329.63, 392, 329.63,
+    293.66, 349.23, 440, 349.23
+];
+
+let index = 0;
+
+function playNote() {
+    if (!playing) return;
+
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+
+    osc.type = "sine";
+    osc.frequency.value = notes[index++ % notes.length];
+
+    gain.gain.setValueAtTime(0.001, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.025, audio.currentTime + 0.1
+    );
+    gain.gain.exponentialRampToValueAtTime(
+        0.001, audio.currentTime + 1.4
+    );
+
+    osc.connect(gain);
+    gain.connect(audio.destination);
+
+    osc.start();
+    osc.stop(audio.currentTime + 1.5);
+
+    timer = setTimeout(playNote, 850);
+}
+
+document.getElementById("music").onclick = async function() {
+    if (!playing) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audio = new AC();
+        await audio.resume();
+
+        playing = true;
+        this.textContent = "Ⅱ Выключить музыку";
+        playNote();
+    } else {
+        playing = false;
+        clearTimeout(timer);
+        await audio.close();
+        audio = null;
+        this.textContent = "♫ Музыка";
+    }
+};
+</script>
+
+</body>
+</html>
